@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Nomad</title>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-app.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-auth.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/8.10.1/firebase-functions.js"></script>
+    <style>
+        body { font-family: sans-serif; }
+        .container { max-width: 600px; margin: 50px auto; padding: 20px; border: 1px solid #ccc; }
+        input { display: block; width: 100%; margin-bottom: 10px; padding: 8px; }
+        button { padding: 10px 15px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h2>Sign Up</h2>
+        <form id="signup-form">
+            <input type="email" id="email" placeholder="Email" required>
+            <input type="password" id="password" placeholder="Password" required>
+            <input type="text" id="displayName" placeholder="Display Name (optional)">
+            <button type="submit">Sign Up</button>
+        </form>
+    </div>
+
+    <script>
+        const firebaseConfig = {
+  apiKey: "AIzaSyCuEjFl3o2vTu1h1WtV0F1RdxPUg-gR77g",
+  authDomain: "nomad5-232d6.firebaseapp.com",
+  projectId: "nomad5-232d6",
+  storageBucket: "nomad5-232d6.firebasestorage.app",
+  messagingSenderId: "791004995421",
+  appId: "1:791004995421:web:8ddba84f36e519803512b4"
+};
+
+        const app = firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
+
+        const signupForm = document.getElementById('signup-form');
+
+        signupForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const email = signupForm['email'].value;
+            const password = signupForm['password'].value;
+            const displayName = signupForm['displayName'].value || 'Anonymous';
+
+            try {
+                const userCredential = await auth.createUserWithEmailAndPassword(email, password);
+                console.log("User created:", userCredential.user.uid);
+
+                const user = userCredential.user;
+                const token = await user.getIdToken();
+
+                const functionUrl = `https://us-central1-${firebaseConfig.projectId}.cloudfunctions.net/createFirestoreUser`;
+
+                const response = await fetch(functionUrl, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        data: {
+                            email: email,
+                            displayName: displayName
+                        }
+                    })
+                });
+
+                if (response.ok) {
+                    const result = await response.json();
+                    console.log("Cloud Function call successful:", result.data);
+                    alert('Sign up successful! Check your Firebase Console.');
+                } else {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error.message);
+                }
+
+            } catch (error) {
+                console.error("Sign up failed:", error.message);
+                alert('Sign up failed: ' + error.message);
+            }
+        });
+    </script>
+</body>
+</html>
